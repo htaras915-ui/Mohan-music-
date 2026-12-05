@@ -1,4 +1,5 @@
 
+
 name: Build Mohan Music APK
 
 on:
@@ -10,21 +11,44 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check project files
+        run: |
+          echo "Checking project files..."
+          find . -name "buildozer.spec"
+          find . -name "main.py"
 
       - name: Setup Build Environment
         run: |
           sudo apt update
-          sudo apt install -y python3-pip git zip unzip openjdk-17-jdk
+          sudo apt install -y git zip unzip openjdk-17-jdk \
+            python3-pip python3-venv build-essential \
+            libffi-dev libssl-dev
+
+      - name: Setup Python
+        run: |
+          python3 -m venv ~/buildenv
+          source ~/buildenv/bin/activate
+          pip install --upgrade pip setuptools
           pip install buildozer cython
 
       - name: Build APK
-        run: yes | buildozer android debug
+        run: |
+          source ~/buildenv/bin/activate
+          SPEC=$(find . -name buildozer.spec -print -quit)
+          if [ -z "$SPEC" ]; then
+            echo "ERROR: buildozer.spec not found"
+            exit 1
+          fi
+          cd "$(dirname "$SPEC")"
+          buildozer android debug
 
-      - name: Save APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: MohanMusic-APK
-          path: bin/*.apk
-          
+          path: "**/bin/*.apk"
